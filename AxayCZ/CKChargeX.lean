@@ -1,0 +1,280 @@
+/-
+  AxayCZ.CKChargeX — Lemma 5.1′ (charging at a red-first threshold) with a heavier tiny window.
+
+  If the red multiples of the two self classes pay, on the tiny window `[0, (B − 4e)/Λ]`, an extra
+  `(T − 1) ∫ χ(Λω) ω` (up to `D`), for some `T ∈ [1, 2]`, then the charging runs with the red
+  rate `T κ` in place of `κ` and
+      JK + Ex ≥ T (B − 5e)² / (2Λ² + T a) − D.
+  For `T = 1` this is `lemmaC2K`; for `T = 2` the self classes pay twice the optimum.
+-/
+import AxayCZ.CKCharge
+
+open MeasureTheory Set Asym
+
+noncomputable section
+
+namespace AxayCK
+
+open AxayC2
+
+variable {μ0 q0 μ1 q1 ρ χ r r0 r1 : ℝ → ℝ} {a Λ : ℝ}
+
+set_option maxHeartbeats 4000000 in
+theorem lemmaC2K_x (hμ0 : Col μ0) (hq0 : Col q0) (hμ1 : Col μ1) (hq1 : Col q1) (hρ : Col ρ)
+    (ha : 1 ≤ a) (hΛ8 : 8 ≤ Λ) (hκ8 : 4 * a ≤ Λ ^ 2) {B e : ℝ} (hB : 0 < B) (hBa : B ≤ Λ / 2)
+    (he1₀ : B - Q (rd a μ0 q0) B ≤ e)
+    (he2₀ : Q (rd a μ0 q0) (2 * B) - Q (rd a μ0 q0) B ≤ e)
+    (he1₁ : B - Q (rd a μ1 q1) B ≤ e)
+    (he2₁ : Q (rd a μ1 q1) (2 * B) - Q (rd a μ1 q1) B ≤ e)
+    (he : 40 * e ≤ B) {T Ex D : ℝ} (hT1 : 1 ≤ T) (hT2 : T ≤ 2)
+    (hEx : (T - 1) * ∫ ω in (0:ℝ)..((B - 4 * e) / Λ), avg μ0 μ1 (Λ * ω) * ω ≤ Ex + D) :
+    T * (B - 5 * e) ^ 2 / (2 * Λ ^ 2 + T * a) - D ≤ JK a Λ μ0 q0 μ1 q1 ρ + Ex := by
+  have ha1 : 1 ≤ a := ha
+  have ha0 : 0 < a := by linarith
+  have hΛ0 : 0 < Λ := by linarith
+  set κ := T * a / (2 * Λ ^ 2) with hκdef
+  have hκ0 : 0 < κ := by
+    have : 0 < T := by linarith
+    positivity
+  have hκ1 : κ ≤ 1 / 4 := by
+    rw [hκdef, div_le_iff₀ (by positivity)]; nlinarith
+  have ha2 : (0:ℝ) < 1 + κ := by linarith
+  set r0 := rd a μ0 q0 with hr0def
+  set r1 := rd a μ1 q1 with hr1def
+  have hr0 : Col r0 := Col.rd ha1 hμ0 hq0
+  have hr1 : Col r1 := Col.rd ha1 hμ1 hq1
+  set χ := avg μ0 μ1 with hχdef
+  have hχ : Col χ := Col.avg hμ0 hμ1
+  have hχx : ∀ x, χ x = (μ0 x + μ1 x) / 2 := fun x => rfl
+  have he0 : 0 ≤ e := by have := Q_le hr0 hB.le; linarith
+  set Bp := B - 4 * e with hBp
+  set Bpp := B - 5 * e with hBpp
+  set τ := Bp / Λ with hτdef
+  set zs := Bpp / (1 + κ) with hzs
+  have hBp0 : 0 < Bp := by linarith
+  have hBpp0 : 0 < Bpp := by linarith
+  have h7 : 7 * B ≤ 8 * Bpp := by linarith
+  have hτ0 : 0 ≤ τ := by positivity
+  have hτa : Λ * τ = Bp := by rw [hτdef]; field_simp
+  have hτB : τ ≤ B / 8 := by
+    rw [hτdef, div_le_iff₀ hΛ0]
+    nlinarith [mul_le_mul_of_nonneg_left hΛ8 hB.le]
+  have hτ1 : τ ≤ 1 := by rw [hτdef, div_le_one hΛ0]; linarith
+  have hB2 : 2 * B - 4 * e ≤ Λ := by linarith
+  have hzsBpp : zs ≤ Bpp := by
+    rw [hzs, div_le_iff₀ ha2]; nlinarith
+  have hτzs : τ ≤ zs := by
+    have h79 : B / 2 ≤ zs := by
+      rw [hzs, le_div_iff₀ ha2]; nlinarith
+    linarith
+  have hzs_def : ∀ x, x ≤ zs → κ * x ≤ Bpp - x := by
+    intro x hx
+    rw [hzs, le_div_iff₀ ha2] at hx
+    nlinarith
+  have hzs_def' : ∀ x, zs ≤ x → Bpp - x ≤ κ * x := by
+    intro x hx
+    rw [hzs, div_le_iff₀ ha2] at hx
+    nlinarith
+  -- the kernels of the two classes
+  set Kf0 : ℝ → ℝ := fun ζ => ∫ u in B..(2 * B - 4 * e - ζ), (1 - r0 u) with hKf0
+  set Kf1 : ℝ → ℝ := fun ζ => ∫ u in B..(2 * B - 4 * e - ζ), (1 - r1 u) with hKf1
+  have hK0c : Continuous Kf0 := kf_contK hr0 B (2 * B - 4 * e)
+  have hK1c : Continuous Kf1 := kf_contK hr1 B (2 * B - 4 * e)
+  have hK0lo : ∀ x, 0 ≤ x → Bpp - x ≤ Kf0 x := fun x hx => kf_lowerK hr0 he0 he2₀ hx
+  have hK1lo : ∀ x, 0 ≤ x → Bpp - x ≤ Kf1 x := fun x hx => kf_lowerK hr1 he0 he2₁ hx
+  have hK0nn : ∀ x, x ≤ Bp → 0 ≤ Kf0 x := fun x hx => kf_nonnegK hr0 (by linarith)
+  have hK1nn : ∀ x, x ≤ Bp → 0 ≤ Kf1 x := fun x hx => kf_nonnegK hr1 (by linarith)
+  -- windows
+  set g₁ : ℝ → ℝ := fun ω => χ (Λ * ω) * ω - 2 * (((τ - Q r0 τ) + (τ - Q r1 τ)) / 2)
+    with hg₁
+  set g₂ : ℝ → ℝ := fun ω => (∫ ζ in (0:ℝ)..Bp, Gk r0 B ω ζ) + ∫ ζ in (0:ℝ)..Bp, Gk r1 B ω ζ
+    with hg₂
+  have hchiω : IntervalIntegrable (fun ω => χ (Λ * ω) * ω) volume 0 τ :=
+    ii_of_bound_on ((hχ.meas.comp (measurable_const_mul (Λ))).mul measurable_id) hτ0
+      (fun ω hω => by
+        simp only [Pi.mul_apply, Function.comp_apply, id_eq]
+        rw [abs_mul, abs_of_nonneg hω.1]
+        calc |χ (Λ * ω)| * ω ≤ 1 * τ :=
+              mul_le_mul (hχ.abs_le _) hω.2 hω.1 zero_le_one
+          _ = τ := one_mul τ)
+  have hg₁i : IntervalIntegrable g₁ volume 0 τ := hchiω.sub intervalIntegrable_const
+  have hG0i : ∀ u v, IntervalIntegrable (fun ω => ∫ ζ in (0:ℝ)..Bp, Gk r0 B ω ζ) volume u v :=
+    fun u v => ii_of_bound (measurable_int_Gk hr0 B Bp) (fun ω => abs_int_Gk_le hr0 B ω hBp0.le) _ _
+  have hG1i : ∀ u v, IntervalIntegrable (fun ω => ∫ ζ in (0:ℝ)..Bp, Gk r1 B ω ζ) volume u v :=
+    fun u v => ii_of_bound (measurable_int_Gk hr1 B Bp) (fun ω => abs_int_Gk_le hr1 B ω hBp0.le) _ _
+  have hg₂i : IntervalIntegrable g₂ volume B (2 * B - 4 * e) := (hG0i _ _).add (hG1i _ _)
+  have hJ := J2_ge_twoK hμ0 hq0 hμ1 hq1 hρ ha1 (u₁ := 0) (v₁ := τ) (u₂ := B) (v₂ := 2 * B - 4 * e)
+    le_rfl hτ0 (by linarith) (by linarith) hB2 hg₁i hg₂i
+    (fun ω hω => cost2_ge_tinyK hχ hρ hr0 hr1 hτ1 hω.1 hω.2)
+    (fun ω hω => by
+      simp only [hg₂]
+      rw [Gk_int_left hr0 hω.1 (by linarith [hω.2]), Gk_int_left hr1 hω.1 (by linarith [hω.2])]
+      exact cost2_ge_outerK hχ hρ hr0 hr1 hB.le he1₀ he1₁ hω.1 hω.2)
+  -- (L1) the tiny window
+  have hχi : ∀ u v, IntervalIntegrable (fun x => χ x * (κ * x)) volume u v := fun u v =>
+    (ii_col hχ u v).mul_continuousOn (continuous_const.mul continuous_id).continuousOn
+  have hs := intervalIntegral.smul_integral_comp_mul_left (fun x => χ x * (κ * x)) (Λ)
+    (a := 0) (b := τ)
+  have ehs : ∀ x, χ (Λ * x) * (κ * (Λ * x)) = T * a / (2 * Λ) * (χ (Λ * x) * x) := by
+    intro x; rw [hκdef]; field_simp
+  simp only [mul_zero, hτa, smul_eq_mul, ehs] at hs
+  set I := ∫ ω in (0:ℝ)..τ, χ (Λ * ω) * ω with hI
+  have hL1 : ∫ ω in (0:ℝ)..τ, g₁ ω = I - 2 * τ * (((τ - Q r0 τ) + (τ - Q r1 τ)) / 2) := by
+    simp only [hg₁]
+    rw [intervalIntegral.integral_sub hchiω intervalIntegrable_const,
+      intervalIntegral.integral_const]
+    simp only [smul_eq_mul, sub_zero]; ring
+  have hL1T : T * I = 2 / a * (∫ x in (0:ℝ)..Bp, χ x * (κ * x)) := by
+    rw [← hs, intervalIntegral.integral_const_mul]
+    field_simp
+    rw [hI]; apply intervalIntegral.integral_congr; intro x _; simp only; ring
+  have hExI : (T - 1) * I ≤ Ex + D := hEx
+  have eTI : T * I = (T - 1) * I + I := by ring
+  -- (L2) the middle window
+  have hK0i : ∀ u v, IntervalIntegrable (fun ζ => (1 - r0 ζ) * Kf0 ζ) volume u v := fun u v =>
+    ((intervalIntegrable_const (c := (1:ℝ))).sub (ii_col hr0 u v)).mul_continuousOn
+      hK0c.continuousOn
+  have hK1i : ∀ u v, IntervalIntegrable (fun ζ => (1 - r1 ζ) * Kf1 ζ) volume u v := fun u v =>
+    ((intervalIntegrable_const (c := (1:ℝ))).sub (ii_col hr1 u v)).mul_continuousOn
+      hK1c.continuousOn
+  have hL2 : ∫ ω in B..(2 * B - 4 * e), g₂ ω
+      = (∫ ζ in (0:ℝ)..Bp, (1 - r0 ζ) * Kf0 ζ) + ∫ ζ in (0:ℝ)..Bp, (1 - r1 ζ) * Kf1 ζ := by
+    simp only [hg₂]
+    rw [intervalIntegral.integral_add (hG0i _ _) (hG1i _ _),
+      win2_eqK hr0 hBp0.le (by ring), win2_eqK hr1 hBp0.le (by ring)]
+  -- the combined integrand
+  set F : ℝ → ℝ := fun x => 2 / a * (χ x * (κ * x)) + ((1 - r0 x) * Kf0 x + (1 - r1 x) * Kf1 x)
+    with hF
+  have hFi : ∀ u v, IntervalIntegrable F volume u v := fun u v =>
+    ((hχi u v).const_mul (2 / a)).add ((hK0i u v).add (hK1i u v))
+  have hbli : ∀ u v, IntervalIntegrable (fun x => (1 - r0 x) + (1 - r1 x)) volume u v :=
+    fun u v => ((intervalIntegrable_const (c := (1:ℝ))).sub (ii_col hr0 u v)).add
+      ((intervalIntegrable_const (c := (1:ℝ))).sub (ii_col hr1 u v))
+  set Fτ : ℝ → ℝ := fun x => F x - τ * ((1 - r0 x) + (1 - r1 x)) with hFτ
+  have hFsplit : ∫ x in (0:ℝ)..Bp, F x
+      = 2 / a * (∫ x in (0:ℝ)..Bp, χ x * (κ * x))
+        + ((∫ ζ in (0:ℝ)..Bp, (1 - r0 ζ) * Kf0 ζ) + ∫ ζ in (0:ℝ)..Bp, (1 - r1 ζ) * Kf1 ζ) := by
+    simp only [hF]
+    rw [intervalIntegral.integral_add ((hχi _ _).const_mul _) ((hK0i _ _).add (hK1i _ _)),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_add (hK0i _ _) (hK1i _ _)]
+  have hFadj : ∫ x in (0:ℝ)..Bp, F x = (∫ x in (0:ℝ)..τ, F x) + ∫ x in τ..Bp, F x :=
+    (intervalIntegral.integral_add_adjacent_intervals (hFi 0 τ) (hFi τ Bp)).symm
+  have hFτeq : ∫ x in (0:ℝ)..τ, Fτ x
+      = (∫ x in (0:ℝ)..τ, F x) - τ * ((τ - Q r0 τ) + (τ - Q r1 τ)) := by
+    simp only [hFτ]
+    rw [intervalIntegral.integral_sub (hFi _ _) ((hbli _ _).const_mul _),
+      intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_add ((intervalIntegrable_const (c := (1:ℝ))).sub (ii_col hr0 0 τ))
+        ((intervalIntegrable_const (c := (1:ℝ))).sub (ii_col hr1 0 τ)),
+      ← blue_eqK hr0, ← blue_eqK hr1]
+  -- pointwise bound on [0, Bpp]
+  have hpt : ∀ x ∈ Icc 0 Bpp,
+      2 / a * (χ x * (κ * x) + (1 - χ x) * (Bpp - x)) ≤ F x := by
+    intro x hx
+    have hD : 0 ≤ Bpp - x := by linarith [hx.2]
+    have h0r := one_sub_rd_ge ha1 hμ0 hq0 x
+    have h1r := one_sub_rd_ge ha1 hμ1 hq1 x
+    have k0 : (1 - μ0 x) / a * (Bpp - x) ≤ (1 - r0 x) * Kf0 x :=
+      le_trans (mul_le_mul_of_nonneg_left (hK0lo x hx.1)
+          (div_nonneg (by linarith [hμ0.le_one x]) ha0.le))
+        (mul_le_mul_of_nonneg_right h0r (hK0nn x (by linarith [hx.2])))
+    have k1 : (1 - μ1 x) / a * (Bpp - x) ≤ (1 - r1 x) * Kf1 x :=
+      le_trans (mul_le_mul_of_nonneg_left (hK1lo x hx.1)
+          (div_nonneg (by linarith [hμ1.le_one x]) ha0.le))
+        (mul_le_mul_of_nonneg_right h1r (hK1nn x (by linarith [hx.2])))
+    have e : 2 / a * (χ x * (κ * x) + (1 - χ x) * (Bpp - x))
+        = 2 / a * (χ x * (κ * x)) + ((1 - μ0 x) / a * (Bpp - x) + (1 - μ1 x) / a * (Bpp - x)) := by
+      rw [hχx]; ring
+    show _ ≤ 2 / a * (χ x * (κ * x)) + ((1 - r0 x) * Kf0 x + (1 - r1 x) * Kf1 x)
+    linarith
+  -- (P1) on [0, τ]
+  have hP1 : ∫ x in (0:ℝ)..τ, 2 / a * κ * x ≤ ∫ x in (0:ℝ)..τ, Fτ x := by
+    apply intervalIntegral.integral_mono_on hτ0
+    · exact (continuous_const.mul continuous_id).intervalIntegrable _ _
+    · exact (hFi _ _).sub ((hbli _ _).const_mul _)
+    intro x hx
+    have hx0 : 0 ≤ x := hx.1
+    have h2x : κ * x ≤ x / 4 := by nlinarith
+    have hDτ : κ * x ≤ Bpp - x - τ := by linarith [hx.2]
+    have hD0 : 0 ≤ Bpp - x - τ := le_trans (by positivity) hDτ
+    have h0r := one_sub_rd_ge ha1 hμ0 hq0 x
+    have h1r := one_sub_rd_ge ha1 hμ1 hq1 x
+    have k0 : (1 - μ0 x) / a * (Bpp - x - τ) ≤ (1 - r0 x) * (Kf0 x - τ) :=
+      le_trans (mul_le_mul_of_nonneg_left (by linarith [hK0lo x hx0])
+          (div_nonneg (by linarith [hμ0.le_one x]) ha0.le))
+        (mul_le_mul_of_nonneg_right h0r (by linarith [hK0lo x hx0]))
+    have k1 : (1 - μ1 x) / a * (Bpp - x - τ) ≤ (1 - r1 x) * (Kf1 x - τ) :=
+      le_trans (mul_le_mul_of_nonneg_left (by linarith [hK1lo x hx0])
+          (div_nonneg (by linarith [hμ1.le_one x]) ha0.le))
+        (mul_le_mul_of_nonneg_right h1r (by linarith [hK1lo x hx0]))
+    have hmix : κ * x ≤ χ x * (κ * x) + (1 - χ x) * (Bpp - x - τ) :=
+      mix_ge (hχ.nonneg x) (hχ.le_one x) le_rfl hDτ
+    have hm := mul_le_mul_of_nonneg_left hmix (show (0:ℝ) ≤ 2 / a by positivity)
+    have e1 : 2 / a * (χ x * (κ * x) + (1 - χ x) * (Bpp - x - τ))
+        = 2 / a * (χ x * (κ * x))
+          + ((1 - μ0 x) / a * (Bpp - x - τ) + (1 - μ1 x) / a * (Bpp - x - τ)) := by
+      rw [hχx]; ring
+    have e2 : 2 / a * κ * x = 2 / a * (κ * x) := by ring
+    have e3 : (1 - r0 x) * (Kf0 x - τ) + (1 - r1 x) * (Kf1 x - τ)
+        = ((1 - r0 x) * Kf0 x + (1 - r1 x) * Kf1 x) - τ * ((1 - r0 x) + (1 - r1 x)) := by ring
+    show 2 / a * κ * x ≤ (2 / a * (χ x * (κ * x)) + ((1 - r0 x) * Kf0 x + (1 - r1 x) * Kf1 x))
+      - τ * ((1 - r0 x) + (1 - r1 x))
+    linarith
+  -- (P2) on [τ, zs]
+  have hP2 : ∫ x in τ..zs, 2 / a * κ * x ≤ ∫ x in τ..zs, F x := by
+    apply intervalIntegral.integral_mono_on hτzs
+    · exact (continuous_const.mul continuous_id).intervalIntegrable _ _
+    · exact hFi _ _
+    intro x hx
+    have hx0 : 0 ≤ x := hτ0.trans hx.1
+    refine le_trans ?_ (hpt x ⟨hx0, hx.2.trans hzsBpp⟩)
+    have hmix := mix_ge (hχ.nonneg x) (hχ.le_one x) le_rfl (hzs_def x hx.2)
+    have e2 : 2 / a * κ * x = 2 / a * (κ * x) := by ring
+    rw [e2]; exact mul_le_mul_of_nonneg_left hmix (by positivity)
+  -- (P3) on [zs, Bpp]
+  have hP3 : ∫ x in zs..Bpp, 2 / a * (Bpp - x) ≤ ∫ x in zs..Bpp, F x := by
+    apply intervalIntegral.integral_mono_on hzsBpp
+    · exact (continuous_const.mul (continuous_const.sub continuous_id)).intervalIntegrable _ _
+    · exact hFi _ _
+    intro x hx
+    have hx0 : 0 ≤ x := (hτ0.trans hτzs).trans hx.1
+    refine le_trans ?_ (hpt x ⟨hx0, hx.2⟩)
+    have hmix := mix_ge (hχ.nonneg x) (hχ.le_one x) (hzs_def' x hx.1) le_rfl
+    exact mul_le_mul_of_nonneg_left hmix (by positivity)
+  -- (P4) on [Bpp, Bp]
+  have hP4 : 0 ≤ ∫ x in Bpp..Bp, F x := by
+    apply intervalIntegral.integral_nonneg (by linarith)
+    intro x hx
+    have hx0 : 0 ≤ x := by linarith [hx.1]
+    have := hχ.nonneg x
+    have k0 : 0 ≤ (1 - r0 x) * Kf0 x :=
+      mul_nonneg (by linarith [hr0.le_one x]) (hK0nn x hx.2)
+    have k1 : 0 ≤ (1 - r1 x) * Kf1 x :=
+      mul_nonneg (by linarith [hr1.le_one x]) (hK1nn x hx.2)
+    have k2 : 0 ≤ 2 / a * (χ x * (κ * x)) := by positivity
+    show 0 ≤ 2 / a * (χ x * (κ * x)) + ((1 - r0 x) * Kf0 x + (1 - r1 x) * Kf1 x)
+    linarith
+  have hadj1 : ∫ x in τ..Bp, F x = (∫ x in τ..zs, F x) + ∫ x in zs..Bp, F x :=
+    (intervalIntegral.integral_add_adjacent_intervals (hFi _ _) (hFi _ _)).symm
+  have hadj2 : ∫ x in zs..Bp, F x = (∫ x in zs..Bpp, F x) + ∫ x in Bpp..Bp, F x :=
+    (intervalIntegral.integral_add_adjacent_intervals (hFi _ _) (hFi _ _)).symm
+  -- explicit integrals
+  have i1 : ∫ x in (0:ℝ)..τ, 2 / a * κ * x = 2 / a * κ * ((τ ^ 2 - 0 ^ 2) / 2) := by
+    rw [intervalIntegral.integral_const_mul, integral_id]
+  have i2 : ∫ x in τ..zs, 2 / a * κ * x = 2 / a * κ * ((zs ^ 2 - τ ^ 2) / 2) := by
+    rw [intervalIntegral.integral_const_mul, integral_id]
+  have i3 : ∫ x in zs..Bpp, 2 / a * (Bpp - x)
+      = 2 / a * ((Bpp - zs) * Bpp - (Bpp ^ 2 - zs ^ 2) / 2) := by
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub intervalIntegrable_const
+      intervalIntegral.intervalIntegrable_id, integral_id, intervalIntegral.integral_const,
+      smul_eq_mul]
+  have hfin : 2 / a * κ * ((τ ^ 2 - 0 ^ 2) / 2) + 2 / a * κ * ((zs ^ 2 - τ ^ 2) / 2)
+      + 2 / a * ((Bpp - zs) * Bpp - (Bpp ^ 2 - zs ^ 2) / 2) = T * Bpp ^ 2 / (2 * Λ ^ 2 + T * a) := by
+    have hT0 : 0 < T := by linarith
+    rw [hzs, hκdef]; field_simp; ring
+  have hgoal : T * (B - 5 * e) ^ 2 / (2 * Λ ^ 2 + T * a) = T * Bpp ^ 2 / (2 * Λ ^ 2 + T * a) := by
+    rw [hBpp]
+  rw [hgoal, ← hfin, ← i1, ← i2, ← i3]
+  linarith [hJ, hL1, hL1T, hExI, eTI, hL2, hFsplit, hFadj, hFτeq, hP1, hP2, hP3, hP4, hadj1, hadj2]
+
+end AxayCK
